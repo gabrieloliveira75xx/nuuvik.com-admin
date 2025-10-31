@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./back-end
+      dockerfile: Dockerfile
+    container_name: nuuvik-backend
+    restart: unless-stopped
+    ports:
+      - "16010:16010"
+    env_file:
+      - ./back-end/.env
+    environment:
+      # Configure ALLOWED_ORIGINS com as origens permitidas
+      # Use vírgula para separar múltiplas origens
+      # Exemplo para IP privado: http://192.168.1.100:3000
+      # Exemplo para domínio privado: http://admin.nuuvik.local
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    networks:
+      - nuuvik-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:16010/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./front-end
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:16010}
+    container_name: nuuvik-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:16010}
+      - NODE_ENV=production
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - nuuvik-network
+
+networks:
+  nuuvik-network:
+    driver: bridge
