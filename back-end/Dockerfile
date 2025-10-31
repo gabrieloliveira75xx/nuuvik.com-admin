@@ -2,11 +2,11 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
+# Install system dependencies (mínimo necessário para bcrypt e cryptography)
+RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
-    wget \
-    && rm -rf /var/lib/apt/lists/*
+    python3-dev \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/* /var/tmp/*
 
 # Copy requirements first to leverage Docker cache
 COPY requirements.txt .
